@@ -1,0 +1,645 @@
+/* =========================
+   GRADIENT GALAXY - COMPLETE CSS
+   ========================= */
+
+:root {
+    --bg-1: #0a0017;
+    --bg-2: #120020;
+    --panel: rgba(10, 0, 20, 0.65);
+    --panel-strong: rgba(15, 5, 30, 0.85);
+    --accent-1: #b266ff;
+    /* purple */
+    --accent-2: #ff00ea;
+    /* pink */
+    --accent-3: #00ffcc;
+    /* teal */
+    --glass-border: rgba(162, 87, 255, 0.28);
+    --glass-shadow: rgba(91, 29, 205, 0.32);
+    --muted: rgba(255, 255, 255, 0.08);
+    --text: #eae6ff;
+}
+
+* {
+    box-sizing: border-box
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    font-family: "Poppins", system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ============================
+   🌌 GRADIENT GALAXY ANIMATION
+   ============================ */
+
+body {
+    background: radial-gradient(circle at 20% 30%, #3b0066 0%, #0a0017 45%, #050010 100%);
+    color: var(--text);
+    overflow: auto;
+}
+
+
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: "Poppins", sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle at 30% 50%, #3b0066, #0a0017 70%);
+    color: #fff;
+}
+
+/* ⭐ Moving Stars Layer */
+.stars,
+.stars2,
+.stars3 {
+    position: fixed;
+    width: 2000px;
+    height: 2000px;
+    background-repeat: repeat;
+    background-position: center;
+    animation: moveStars 90s linear infinite;
+    pointer-events: none;
+}
+
+.stars {
+    background-image: url("https://www.transparenttextures.com/patterns/stardust.png");
+    opacity: 0.7;
+}
+
+.stars2 {
+    background-image: url("https://www.transparenttextures.com/patterns/dark-matter.png");
+    opacity: 0.4;
+    animation-duration: 120s;
+}
+
+.stars3 {
+    background-image: url("https://www.transparenttextures.com/patterns/stardust.png");
+    opacity: 0.2;
+    animation-duration: 180s;
+}
+
+@keyframes moveStars {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-1000px);
+    }
+}
+
+/* 🌌 Nebula Glow */
+.nebula {
+    position: fixed;
+    top: -200px;
+    left: -200px;
+    width: 1500px;
+    height: 1500px;
+    background: radial-gradient(circle, rgba(255, 0, 255, 0.25), rgba(0, 0, 0, 0));
+    filter: blur(200px);
+    pointer-events: none;
+    animation: nebulaMove 25s infinite alternate ease-in-out;
+}
+
+@keyframes nebulaMove {
+    from {
+        transform: translate(0, 0);
+    }
+
+    to {
+        transform: translate(150px, 150px);
+    }
+}
+
+/* ===== App container (.todo-app) ===== */
+.todo-app {
+    width: min(92%, 760px);
+    max-width: 760px;
+    margin: 72px auto;
+    position: relative;
+    z-index: 10;
+    background: linear-gradient(180deg, rgba(10, 6, 20, 0.6), rgba(6, 2, 14, 0.6));
+    border-radius: 18px;
+    padding: 22px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 8px 30px var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(10px) saturate(120%);
+    color: var(--text);
+    animation: borderBreathe 6s ease-in-out infinite;
+}
+
+/* breathing border */
+@keyframes borderBreathe {
+    0% {
+        box-shadow: 0 8px 30px rgba(91, 29, 205, 0.18), inset 0 0 8px rgba(162, 87, 255, 0.06);
+        border-color: rgba(162, 87, 255, 0.28);
+    }
+
+    50% {
+        box-shadow: 0 18px 60px rgba(91, 29, 205, 0.28), inset 0 0 18px rgba(162, 87, 255, 0.12);
+        border-color: rgba(180, 110, 255, 0.46);
+    }
+
+    100% {
+        box-shadow: 0 8px 30px rgba(91, 29, 205, 0.18), inset 0 0 8px rgba(162, 87, 255, 0.06);
+        border-color: rgba(162, 87, 255, 0.28);
+    }
+}
+
+/* header layout */
+.todo-app h1 {
+    font-size: 20px;
+    margin: 0;
+    font-weight: 600;
+    color: #efd9ff;
+    letter-spacing: 0.2px;
+    text-align: center;
+}
+
+/* Inputs & Selects */
+#searchInput,
+#taskInput,
+#categorySelect,
+#filterSelect {
+    font-family: inherit;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    padding: 10px 12px;
+    border-radius: 10px;
+    outline: none;
+    transition: box-shadow .18s ease, transform .12s ease;
+}
+
+/* Enforce style even if inline present */
+#searchInput[style],
+#taskInput[style],
+#categorySelect[style],
+#filterSelect[style] {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    color: var(--text) !important;
+    padding: 10px 12px !important;
+    border-radius: 10px !important;
+    width: auto !important;
+}
+
+/* Focus states */
+#searchInput:focus,
+#taskInput:focus,
+#categorySelect:focus,
+#filterSelect:focus {
+    box-shadow: 0 0 14px rgba(146, 87, 255, 0.32), inset 0 0 6px rgba(150, 60, 255, 0.04);
+    border-color: rgba(150, 60, 255, 0.7);
+}
+
+/* ========= Rows (section-row maps to input/filter) ========= */
+.section-row,
+.input-row,
+.filter-row,
+.todo-app section[style] {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 14px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 0 14px rgba(160, 60, 255, 0.03);
+}
+
+/* Inputs inside rows */
+.section-row input,
+.section-row select,
+.input-row input,
+.input-row select,
+.filter-row select,
+.todo-app header input[type="search"] {
+    background: transparent;
+    border: none;
+    padding: 10px 12px;
+    border-radius: 8px;
+    min-height: 40px;
+}
+
+/* search stretches */
+.todo-app header input[type="search"],
+#searchInput {
+    flex: 1;
+    width: 100%;
+}
+
+/* Add button */
+#addTaskBtn {
+    background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+    border: none;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(150, 60, 255, 0.18);
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+
+#addTaskBtn:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 14px 30px rgba(150, 60, 255, 0.26);
+}
+
+#addTaskBtn:active {
+    transform: translateY(0);
+}
+
+/* Clear done */
+#clearCompleted {
+    background: transparent;
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+}
+
+#clearCompleted:hover {
+    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* dropdown sizing */
+.section-row select,
+.input-row select,
+.filter-row select,
+#categorySelect,
+#filterSelect {
+    min-width: 130px;
+    max-width: 220px;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 10px;
+    border: 1px solid rgba(160, 60, 255, 0.15);
+}
+
+/* ========= Task list & items ========= */
+#taskList {
+    margin-top: 18px;
+    list-style: none;
+    padding: 0;
+}
+
+#taskList li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.02);
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    border-left: 4px solid rgba(178, 102, 255, 0.9);
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    cursor: grab;
+    position: relative;
+}
+
+#taskList li:active {
+    cursor: grabbing;
+}
+
+#taskList li:hover {
+    transform: translateX(6px);
+    background: rgba(255, 255, 255, 0.035);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* completed */
+#taskList li.completed {
+    opacity: 0.65;
+    text-decoration: line-through;
+    border-left-color: rgba(0, 255, 170, 0.9);
+    box-shadow: 0 6px 18px rgba(0, 255, 170, 0.06);
+}
+
+/* left area */
+.task-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    align-items: flex-start;
+}
+
+.task-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.task-text {
+    font-size: 15px;
+    color: var(--text);
+    word-break: break-word;
+}
+
+/* category tag */
+.task-cat {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03);
+    color: rgba(230, 214, 255, 0.9);
+}
+
+/* right buttons */
+.task-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: 8px;
+}
+
+.task-btn {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    transition: transform .08s ease, box-shadow .08s ease;
+}
+
+.task-btn:hover {
+    transform: translateY(-2px);
+}
+
+.done-btn {
+    background: linear-gradient(90deg, rgba(0, 255, 204, 0.96), rgba(0, 170, 170, 0.95));
+    color: #04231c;
+    font-weight: 600;
+}
+
+.delete-btn {
+    background: linear-gradient(90deg, rgba(255, 80, 150, 0.95), rgba(255, 10, 120, 0.95));
+    color: white;
+    font-weight: 600;
+}
+
+.edit-btn {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+}
+
+/* inline edit */
+.inline-edit {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(150, 60, 255, 0.18);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text);
+}
+
+/* focus */
+button:focus,
+input:focus,
+select:focus,
+.inline-edit:focus {
+    outline: 3px solid rgba(146, 87, 255, 0.12);
+    outline-offset: 2px;
+}
+
+/* responsive */
+@media (max-width:560px) {
+    .todo-app {
+        margin: 30px 12px;
+        padding: 16px;
+    }
+
+    #searchInput {
+        display: none;
+    }
+
+    .section-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .section-row select {
+        width: 100%;
+    }
+
+    #addTaskBtn {
+        width: 100%;
+    }
+
+    .task-actions {
+        gap: 6px;
+    }
+}
+
+/* ===== Dropdown custom look & animation ===== */
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(150, 60, 255, 0.25);
+    padding: 10px 14px;
+    border-radius: 12px;
+    color: var(--text);
+    font-weight: 500;
+    cursor: pointer;
+    background-image:
+        url("data:image/svg+xml;utf8,<svg fill='rgb(210,150,255)' height='14' viewBox='0 0 24 24' width='14' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+    transition: 0.25s ease;
+}
+
+select:hover {
+    box-shadow: 0 0 12px rgba(162, 87, 255, 0.35);
+    transform: translateY(-1px);
+}
+
+select:focus {
+    border-color: rgba(162, 87, 255, 0.6);
+    box-shadow: 0 0 16px rgba(162, 87, 255, 0.55);
+}
+
+/* dropdown opening animation */
+@keyframes dropdownPop {
+    0% {
+        transform: scale(0.95);
+        opacity: 0.5;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+select:focus {
+    animation: dropdownPop 0.25s ease forwards;
+}
+
+/* option look (some browsers ignore styling of option, but it's fine for many) */
+select option {
+    background: #0a0017;
+    color: #eae6ff;
+    padding: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+select option:hover {
+    background: rgba(150, 60, 255, 0.3);
+}
+
+/* option fade */
+@keyframes optionFade {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+select option {
+    animation: optionFade 0.35s ease;
+}
+
+/* gap between buttons (global patch) */
+button,
+.task-btn,
+#addTaskBtn,
+#clearCompleted {
+    margin-right: 8px;
+}
+
+.task-actions button {
+    margin-right: 6px;
+}
+
+/* ripple base (JS injects .ripple element) */
+.btn-ripple {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-ripple .ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: rippleAnim 600ms cubic-bezier(.22, .95, .32, 1);
+    pointer-events: none;
+    opacity: 0.9;
+    mix-blend-mode: screen;
+}
+
+@keyframes rippleAnim {
+    to {
+        transform: scale(3.5);
+        opacity: 0;
+    }
+}
+
+/* drag glow trail */
+.task-item {
+    position: relative;
+}
+
+.task-item.dragging {
+    box-shadow: 0 0 22px rgba(162, 87, 255, 0.9), 0 0 40px rgba(255, 0, 255, 0.45);
+    transform: translateZ(0) scale(1.02);
+    z-index: 12;
+}
+
+.task-item.dragging::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    background: radial-gradient(circle, rgba(162, 87, 255, 0.35) 0%, rgba(162, 87, 255, 0) 70%);
+    filter: blur(22px);
+    opacity: 0.7;
+    animation: trailPulse 0.35s infinite alternate;
+    pointer-events: none;
+}
+
+@keyframes trailPulse {
+    0% {
+        opacity: 0.45;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0.85;
+        transform: scale(1.15);
+    }
+}
+
+/* warp animation class */
+@keyframes warpZoom {
+    0% {
+        transform: scale(1) translateZ(0);
+        filter: hue-rotate(0deg) saturate(1);
+        opacity: 1;
+    }
+
+    40% {
+        transform: scale(1.04) translateY(-6px);
+        filter: hue-rotate(20deg) saturate(1.2);
+        opacity: 1;
+    }
+
+    85% {
+        transform: scale(0.92) translateY(-30vh);
+        filter: hue-rotate(60deg) saturate(1.6);
+        opacity: 0.55;
+    }
+
+    100% {
+        transform: scale(0.6) translateY(-60vh);
+        opacity: 0;
+    }
+}
+
+.todo-app.warp {
+    animation: warpZoom 950ms cubic-bezier(.2, .9, .15, 1);
+}
+
+/* particle canvas layering */
+#galaxyParticlesCanvas {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 9;
+}
+
+/* small polish for inline style remnants */
+.todo-app [style] {
+    all: unset;
+    display: block;
+}
