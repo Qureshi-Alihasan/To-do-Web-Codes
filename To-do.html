@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>To-Do App</title>
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+    <!-- the java script is included here no need for separate file but I will put a js file  -->
+
+  <!-- Galaxy background layers -->
+  <div class="nebula"></div>
+  <div class="stars"></div>
+  <div class="stars2"></div>
+  <div class="stars3"></div>
+
+  <!-- Main app -->
+  <div class="todo-app">
+
+    <h1 style="text-align:center; margin-bottom:14px;">To-do Task Manager</h1>
+
+    <!-- Add Task Area -->
+    <div class="section-row">
+      <input id="taskInput" type="text" placeholder="Add a new task..." aria-label="New task">
+      <select id="categorySelect" aria-label="Category">
+        <option value="Games">Games</option>
+        <option value="Study">Study</option>
+        <option value="Personal">Personal</option>
+        <option value="Projects">Projects</option>
+      </select>
+      <button id="addTaskBtn" class="btn-ripple">Add</button>
+    </div>
+
+    <!-- Filter / Search Area -->
+    <div class="section-row">
+      <select id="filterSelect" aria-label="Filter by category">
+        <option value="All">All</option>
+        <option value="Games">Games</option>
+        <option value="Study">Study</option>
+        <option value="Personal">Personal</option>
+        <option value="Projects">Projects</option>
+      </select>
+
+      <input id="searchInput" type="text" placeholder="Search tasks..." aria-label="Search tasks">
+
+      <button id="clearCompleted" class="btn-ripple" title="Clear completed tasks">Clear Done</button>
+    </div>
+
+    <!-- Task list -->
+    <ul id="taskList" aria-live="polite"></ul>
+
+    <footer style="margin-top:14px;font-size:13px;opacity:0.8;text-align:center;">
+      Tip: Double-click a task to edit. Drag items to reorder. Changes saved automatically.
+    </footer>
+
+  </div>
+
+  <script>
+    /* script.js - upgraded with audio, particles, ripple, warp, breathing, etc. */
+
+const STORAGE_KEY = "galaxy_todos_v1";
+
+const taskInput = document.getElementById("taskInput");
+const addTaskBtn = document.getElementById("addTaskBtn");
+const categorySelect = document.getElementById("categorySelect");
+const filterSelect = document.getElementById("filterSelect");
+const searchInput = document.getElementById("searchInput");
+const taskList = document.getElementById("taskList");
+const clearCompletedBtn = document.getElementById("clearCompleted");
+
+let tasks = []; // array of {id, text, done, category}
+let dragSrcId = null;
+
+/* -------------------------
+   WebAudio: hologram sound
+   ------------------------- */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function playHolo(short = true) {
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const ctx = audioCtx;
+
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const f = ctx.createBiquadFilter();
+
+    // settings for hologram-like sound
+    o.type = "sine";
+    o.frequency.value = short ? 880 : 660; // Hz
+    f.type = "highpass";
+    f.frequency.value = 300;
+    g.gain.value = 0;
+
+    // modulation for shimmer
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.type = "sine";
+    lfo.frequency.value = 6; // tremolo
+    lfoGain.gain.value = 40;
+
+    o.connect(f);
+    f.connect(g);
+    g.connect(ctx.destination);
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(o.frequency);
+
+    const now = ctx.currentTime;
+    g.gain.cancelScheduledValues(now);
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(0.12, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (short ? 0.22 : 0.45));
+
+    lfo.start(now);
+    o.start(now);
+    o.stop(now + (short ? 0.22 : 0.45));
+    lfo.stop(now + (short ? 0.22 : 0.45));
+  } catch (e) {
+    // audio failed — ignore gracefully
+    // console.warn("Audio ctx error", e);
+  }
+}
+
+/* -------------------------
+   Particle Canvas (stardust on scroll)
+   ------------------------- */
+
+const canvas = document.createElement("canvas");
+canvas.id = "galaxyParticlesCanvas";
+document.body.appendChild(canvas);
+const ctx = canvas.getContext("2d");
+
+let cw = 0, ch = 0, DPR = window.devicePixelRatio || 1;
+function resizeCanvas() {
+  cw = Math.max(document.documentElement.clientWidth, window.innerWidth || 0);
+  ch = Math.max(document.documentElement.clientHeight, window.innerHeight || 0);
+  canvas.width = Math.floor(cw * DPR);
+  canvas.height = Math.floor(ch * DPR);
+  canvas.style.width = cw + "px";
+  canvas.style.height = ch + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+// particles array
+const particles = [];
+
+/* particle structure:
+   { x, y, vx, vy, life, size, hue, alpha }
+*/
+function spawnParticle(x, y, opts = {}) {
+  const p = {
+    x: x,
+    y: y,
+    vx: (Math.random() - 0.5) * (opts.vxRange || 1.6),
+    vy: (Math.random() * -1 - 0.2) * (opts.vyRange || 1.2), // shoot upwards
+    life: opts.life || (40 + Math.random()*40),
+    size: opts.size || (1 + Math.random()*2.8),
+    hue: opts.hue || (260 + Math.random()*80),
+    alpha: opts.alpha || (0.7 + Math.random()*0.3)
+  };
+  particles.push(p);
+}
+
+// spawn a small burst at (x,y)
+function spawnBurst(x, y, count = 18) {
+  for (let i=0;i<count;i++){
+    spawnParticle(x + (Math.random()*8-4), y + (Math.random()*8-4), {
+      vxRange: 3 + Math.random()*2,
+      vyRange: 3 + Math.random()*2,
+      life: 40 + Math.random()*40,
+      size: 1 + Math.random()*3,
+      hue: 240 + Math.random()*120,
+      alpha: 0.6 + Math.random()*0.4
+    });
+  }
+}
+
+// animation loop
+function particleTick() {
+  ctx.clearRect(0,0,cw,ch);
+  // draw particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.02; // gravity-like subtle fall
+    p.life -= 1;
+    p.alpha *= 0.996;
+
+    // draw glow circle
+    const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 6);
+    grd.addColorStop(0, `hsla(${p.hue}, 95%, 70%, ${Math.min(p.alpha,0.95)})`);
+    grd.addColorStop(0.25, `hsla(${p.hue}, 85%, 60%, ${Math.min(p.alpha*0.6,0.55)})`);
+    grd.addColorStop(1, `hsla(${p.hue}, 80%, 40%, 0)`);
+
+    ctx.beginPath();
+    ctx.fillStyle = grd;
+    ctx.arc(p.x, p.y, p.size*6, 0, Math.PI*2);
+    ctx.fill();
+
+    // small bright core
+    ctx.beginPath();
+    ctx.fillStyle = `hsla(${p.hue}, 100%, 80%, ${Math.min(p.alpha,0.9)})`;
+    ctx.arc(p.x, p.y, Math.max(0.4, p.size/2), 0, Math.PI*2);
+    ctx.fill();
+
+    if (p.life <= 0 || p.alpha < 0.02 || p.y < -100 || p.y > ch + 200 || p.x < -200 || p.x > cw + 200) {
+      particles.splice(i, 1);
+    }
+  }
+
+  requestAnimationFrame(particleTick);
+}
+requestAnimationFrame(particleTick);
+
+// spawn stardust on scroll — lightweight bursts at random X along bottom
+let lastScrollY = window.scrollY || 0;
+window.addEventListener("scroll", (e) => {
+  const sy = window.scrollY || 0;
+  const delta = Math.abs(sy - lastScrollY);
+  // if user scrolls a bit, spawn a few particles near center-top area
+  if (delta > 6) {
+    const x = (Math.random() * cw * 0.8) + cw*0.1;
+    const y = (Math.random()*ch*0.6) + ch*0.1;
+    spawnBurst(x, y, 6 + Math.floor(Math.random()*10));
+    playHolo(true); // subtle hologram chime on scroll bursts
+  }
+  lastScrollY = sy;
+}, { passive: true });
+
+/* -------------------------
+   Helper utils: uid, save/load, moveItem
+   ------------------------- */
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+const load = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function moveItem(arr, fromIndex, toIndex) {
+  if (fromIndex === toIndex) return arr;
+  const item = arr.splice(fromIndex, 1)[0];
+  arr.splice(toIndex, 0, item);
+  return arr;
+}
+
+/* -------------------------
+   Render / UI
+   ------------------------- */
+function render() {
+  taskList.innerHTML = "";
+  const filter = filterSelect.value;
+  const query = (searchInput.value || "").trim().toLowerCase();
+
+  tasks.forEach((task, index) => {
+    if (filter !== "All" && task.category !== filter) return;
+    if (query && !task.text.toLowerCase().includes(query)) return;
+
+    const li = document.createElement("li");
+    li.classList.add("task-item");
+    li.draggable = true;
+    li.dataset.id = task.id;
+    li.dataset.index = index;
+
+    if (task.done) li.classList.add("completed");
+
+    // left wrapper
+    const left = document.createElement("div");
+    left.className = "task-left";
+
+    const row = document.createElement("div");
+    row.className = "task-row";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!task.done;
+    checkbox.addEventListener("change", () => toggleDone(task.id));
+    row.appendChild(checkbox);
+
+    const textSpan = document.createElement("span");
+    textSpan.className = "task-text";
+    textSpan.textContent = task.text;
+    textSpan.addEventListener("dblclick", () => startEdit(textSpan, task.id));
+    row.appendChild(textSpan);
+
+    left.appendChild(row);
+
+    const cat = document.createElement("div");
+    cat.className = "task-cat";
+    cat.textContent = task.category;
+    left.appendChild(cat);
+
+    li.appendChild(left);
+
+    // actions
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+
+    const doneBtn = document.createElement("button");
+    doneBtn.className = "task-btn done-btn btn-ripple";
+    doneBtn.textContent = task.done ? "Undo" : "Done";
+    doneBtn.addEventListener("click", (ev) => { ripple(ev); toggleDone(task.id); });
+    actions.appendChild(doneBtn);
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "task-btn edit-btn btn-ripple";
+    editBtn.textContent = "Edit";
+    editBtn.addEventListener("click", (ev) => { ripple(ev); startEdit(textSpan, task.id); });
+    actions.appendChild(editBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "task-btn delete-btn btn-ripple";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", (ev) => { ripple(ev); deleteTask(task.id); });
+    actions.appendChild(delBtn);
+
+    li.appendChild(actions);
+
+    // drag events
+    li.addEventListener("dragstart", (e) => {
+      dragSrcId = task.id;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", task.id);
+      li.classList.add("dragging");
+      // spawn small trail burst
+      spawnBurst(e.clientX || cw/2, e.clientY || ch/2, 6);
+      playHolo(true);
+    });
+    li.addEventListener("dragend", () => {
+      dragSrcId = null;
+      li.classList.remove("dragging");
+    });
+    li.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      li.style.transform = "translateX(4px)";
+    });
+    li.addEventListener("dragleave", () => {
+      li.style.transform = "";
+    });
+    li.addEventListener("drop", (e) => {
+      e.preventDefault();
+      li.style.transform = "";
+      const srcId = e.dataTransfer.getData("text/plain") || dragSrcId;
+      const dstId = task.id;
+      if (!srcId || srcId === dstId) return;
+      const srcIndex = tasks.findIndex(t => t.id === srcId);
+      const dstIndex = tasks.findIndex(t => t.id === dstId);
+      if (srcIndex === -1 || dstIndex === -1) return;
+      moveItem(tasks, srcIndex, dstIndex);
+      save();
+      render();
+      playHolo(true);
+      spawnBurst((e.clientX||cw/2), (e.clientY||ch/2), 10);
+    });
+
+    taskList.appendChild(li);
+  });
+}
+
+/* -------------------------
+   Task operations
+   ------------------------- */
+function addTask() {
+  const text = (taskInput.value || "").trim();
+  const category = categorySelect.value || "Projects";
+  if (!text) return;
+  const newTask = { id: uid(), text, done: false, category };
+  tasks.push(newTask);
+  save();
+  render();
+  taskInput.value = "";
+  taskInput.focus();
+  // visual + audio feedback
+  playHolo(true);
+  spawnBurst(cw * 0.5 + Math.random()*80-40, ch * 0.35 + Math.random()*40, 8);
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+  render();
+  playHolo(true);
+  spawnBurst(cw * 0.5 + Math.random()*120-60, ch * 0.45 + Math.random()*40, 10);
+}
+
+function toggleDone(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  save();
+  render();
+  playHolo(true);
+}
+
+/* Inline edit */
+function startEdit(textSpan, id) {
+  const oldText = textSpan.textContent;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = oldText;
+  input.className = "inline-edit";
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") finishEdit();
+    if (e.key === "Escape") cancelEdit();
+  });
+  input.addEventListener("blur", finishEdit);
+
+  function finishEdit() {
+    const newText = input.value.trim();
+    if (newText) {
+      const t = tasks.find(x => x.id === id);
+      if (t) t.text = newText;
+      save();
+      render();
+      playHolo(true);
+      spawnBurst(cw * 0.5 + Math.random()*100-50, ch * 0.4 + Math.random()*40, 6);
+    } else {
+      cancelEdit();
+    }
+  }
+  function cancelEdit() { render(); }
+
+  textSpan.replaceWith(input);
+  input.focus();
+  input.selectionStart = input.selectionEnd = input.value.length;
+}
+
+/* clear completed with warp effect */
+function clearCompleted() {
+  // add warp class to .todo-app
+  const app = document.querySelector(".todo-app");
+  if (app) {
+    app.classList.add("warp");
+    // spawn many streaks
+    for (let i=0;i<22;i++){
+      spawnParticle(Math.random()*cw, ch*0.8 + Math.random()*40, { vxRange: 6+Math.random()*4, vyRange: 8+Math.random()*6, life: 40 + Math.random()*40, size: 1 + Math.random()*3, hue: 260 + Math.random()*120, alpha: 0.7 });
+    }
+    playHolo(false);
+    // after warp animation ends, remove and actually clear completed
+    setTimeout(()=> {
+      app.classList.remove("warp");
+      tasks = tasks.filter(t => !t.done);
+      save();
+      render();
+      // final burst
+      spawnBurst(cw*0.5, ch*0.4, 28);
+    }, 980);
+  } else {
+    // fallback
+    tasks = tasks.filter(t => !t.done);
+    save();
+    render();
+  }
+}
+
+/* -------------------------
+   Ripple effect (buttons)
+   ------------------------- */
+function ripple(ev) {
+  const btn = ev.currentTarget;
+  if (!btn) return;
+  // create ripple element
+  const rect = btn.getBoundingClientRect();
+  const r = document.createElement("span");
+  r.className = "ripple";
+  const size = Math.max(rect.width, rect.height) * 1.6;
+  r.style.width = r.style.height = size + "px";
+  r.style.left = (ev.clientX - rect.left - size/2) + "px";
+  r.style.top = (ev.clientY - rect.top - size/2) + "px";
+  r.style.background = "radial-gradient(circle, rgba(255,255,255,0.18), rgba(150,60,255,0.12) 40%, rgba(150,60,255,0.06) 60%, rgba(120,40,255,0.02) 100%)";
+  r.style.position = "absolute";
+  r.style.borderRadius = "50%";
+  r.style.pointerEvents = "none";
+  r.style.transform = "scale(0)";
+  r.style.opacity = "0.95";
+  btn.appendChild(r);
+  // cleanup after animation
+  setTimeout(()=> {
+    r.remove();
+  }, 650);
+  // play tiny click sound
+  playHolo(true);
+}
+
+/* -------------------------
+   Events & init
+   ------------------------- */
+addTaskBtn.addEventListener("click", (ev) => { ripple(ev); addTask(); });
+taskInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { addTask(); playHolo(true); }});
+filterSelect.addEventListener("change", render);
+searchInput.addEventListener("input", render);
+clearCompletedBtn.addEventListener("click", (ev) => { ripple(ev); clearCompleted(); });
+
+// allow keyboard Enter on clearCompleted if focused
+clearCompletedBtn.addEventListener("keydown", (e) => { if (e.key === "Enter") clearCompleted(); });
+
+// init: load tasks and render
+function init() {
+  tasks = load();
+  tasks = tasks.map(t => ({ ...t, category: t.category || "Projects" }));
+  render();
+}
+init();
+
+/* accessibility: play tiny sound when focusing important controls */
+[addTaskBtn, clearCompletedBtn, categorySelect, filterSelect].forEach(el=>{
+  el.addEventListener("focus", ()=> playHolo(true));
+});
+
+  </script>
+
+</body>
+</html>
